@@ -3,8 +3,6 @@
 cpu 8086
 bits 16
 
-; ---- Long conditional jumps for 8086 ----
-; Each macro jumps over a near JMP using the inverted short condition.
 %macro LJ 2
     db %1, 3
     jmp near %2
@@ -13,82 +11,106 @@ bits 16
 %macro jo   1
     LJ 71h,%1
 %endmacro
+
 %macro jno  1
     LJ 70h,%1
 %endmacro
+
 %macro jb   1
     LJ 73h,%1
 %endmacro
+
 %macro jc   1
     LJ 73h,%1
 %endmacro
+
 %macro jnae 1
     LJ 73h,%1
 %endmacro
+
 %macro jae  1
     LJ 72h,%1
 %endmacro
+
 %macro jnc  1
     LJ 72h,%1
 %endmacro
+
 %macro jnb  1
     LJ 72h,%1
 %endmacro
+
 %macro je   1
     LJ 75h,%1
 %endmacro
+
 %macro jz   1
     LJ 75h,%1
 %endmacro
+
 %macro jne  1
     LJ 74h,%1
 %endmacro
+
 %macro jnz  1
     LJ 74h,%1
 %endmacro
+
 %macro jbe  1
     LJ 77h,%1
 %endmacro
+
 %macro jna  1
     LJ 77h,%1
 %endmacro
+
 %macro ja   1
     LJ 76h,%1
 %endmacro
+
 %macro jnbe 1
     LJ 76h,%1
 %endmacro
+
 %macro js   1
     LJ 79h,%1
 %endmacro
+
 %macro jns  1
     LJ 78h,%1
 %endmacro
+
 %macro jl   1
     LJ 7Dh,%1
 %endmacro
+
 %macro jnge 1
     LJ 7Dh,%1
 %endmacro
+
 %macro jge  1
     LJ 7Ch,%1
 %endmacro
+
 %macro jnl  1
     LJ 7Ch,%1
 %endmacro
+
 %macro jle  1
     LJ 7Fh,%1
 %endmacro
+
 %macro jng  1
     LJ 7Fh,%1
 %endmacro
+
 %macro jg   1
     LJ 7Eh,%1
 %endmacro
+
 %macro jnle 1
     LJ 7Eh,%1
 %endmacro
-; ---- end of long jump block ----
 
 jmp boot
 
