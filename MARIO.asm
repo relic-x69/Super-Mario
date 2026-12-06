@@ -879,26 +879,31 @@ actors:
     cmp word [si+VX],0
     jl .ledge
     add bx,17
+
 .ledge:
     call5 scan,bx,dx,K(1),K(1),K(0)
     or ax,ax
     jnz .move
     neg word [si+VX]
+
 .move:
     call1 moveBody,si
     cmp word [si+Y],192
     jl .next
+
 .remove:
     mov byte [si+KIND],0
+
 .next:
     add si,SIZEOF
     cmp si,actorsEnd
     jb .loop
 
-    ; Test each enemy pair once.
     mov si,enemies
+
 .outer:
     lea di,[si+SIZEOF]
+
 .inner:
     cmp di,items
     jae .outerNext
@@ -925,11 +930,14 @@ actors:
     jne .walkers
     mov byte [si+KIND],0
     jmp .award
+
 .killRight:
     mov byte [di+KIND],0
+
 .award:
     call1 addScore,K(500)
     jmp .pairNext
+
 .walkers:
     mov bx,si
     mov cx,di
@@ -937,28 +945,32 @@ actors:
     cmp ax,[di+X]
     jle .ordered
     xchg bx,cx
+
 .ordered:
     cmp word [bx+VX],0
     jle .other
     neg word [bx+VX]
+
 .other:
     mov bx,cx
     cmp word [bx+VX],0
     jge .pairNext
     neg word [bx+VX]
+
 .pairNext:
     add di,SIZEOF
     jmp .inner
+
 .outerNext:
     add si,SIZEOF
     cmp si,items
     jb .outer
     finish 0
 
-; contacts -- resolve Mario against active enemies and mushrooms. No clobbers.
 contacts:
     begin
     mov si,enemies
+    
 .loop:
     cmp byte [si+LIVE],0
     je .next
