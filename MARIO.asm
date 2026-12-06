@@ -4,8 +4,6 @@
 ; Run:   proj1
 ; Controls: arrows move, Left Shift runs, Space jumps, P pauses, Esc returns.
 ; This listing groups repeated stack instructions and bitmap rows.
-; Conditional jumps are expanded to long form by the macros below, so
-; the 8086 short-jump range limit (+/-127 bytes) is no longer a problem.
 
 cpu 8086
 bits 16
