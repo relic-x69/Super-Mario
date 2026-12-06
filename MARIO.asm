@@ -114,7 +114,6 @@ bits 16
 
 jmp boot
 
-; The 8086 can push a word from memory. K(x) names a stored argument.
 %define K(x) word [arg_ %+ x]
 
 %macro begin 0
@@ -139,7 +138,6 @@ jmp boot
     ret %1
 %endmacro
 
-; Push arguments right to left so the first argument is at [bp+4].
 %macro call1 2
     push %2
     call %1
@@ -191,7 +189,6 @@ ENTERKEY equ 1ch
 ESCAPE   equ 01h
 PAUSEKEY equ 19h
 
-; Each position contains a fraction byte and a whole-pixel word.
 FX     equ 0
 X      equ 1
 FY     equ 3
@@ -221,7 +218,6 @@ CLEAR  equ 6
 OVER   equ 7
 QUIT   equ 8
 
-; boot -- DOS entry and main loop. No arguments or return. Owns all registers.
 boot:
     cli
     mov ax,cs
@@ -232,7 +228,6 @@ boot:
     mov es,ax
     cld
 
-    ; Release unused DOS memory, then reserve 64000 bytes for the frame.
     mov bx,(stackTop-$$+100h+15)/16
     mov ah,4ah
     int 21h
@@ -243,7 +238,6 @@ boot:
     jc .failed
     mov [buffer],ax
 
-    ; Save the keyboard and timer vectors before replacing them.
     mov ax,3509h
     int 21h
     mov [oldKey],bx
