@@ -970,7 +970,7 @@ actors:
 contacts:
     begin
     mov si,enemies
-    
+
 .loop:
     cmp byte [si+LIVE],0
     je .next
@@ -988,8 +988,6 @@ contacts:
     cmp byte [si+KIND],STILL
     je .kick
 
-    ; Stomping requires downward movement and a previous foot position above
-    ; the enemy's midpoint.
     cmp word [hero+VY],0
     jle .hurt
     mov ax,[si+Y]
@@ -1008,6 +1006,7 @@ contacts:
     cmp byte [keys+SPACE],0
     je .stomp
     mov word [hero+VY],-1152
+
 .stomp:
     mov word [si+VX],0
     cmp byte [si+KIND],GOOM
@@ -1015,8 +1014,10 @@ contacts:
     mov byte [si+KIND],FLAT
     mov byte [si+AGE],FPS
     jmp .chain
+
 .shell:
     mov byte [si+KIND],STILL
+
 .chain:
     mov bx,[chain]
     cmp bx,10
@@ -1025,9 +1026,11 @@ contacts:
     shl bx,1
     call1 addScore,word [stompTable+bx]
     jmp .next
+
 .life:
     call extraLife
     jmp .next
+
 .hurt:
     cmp word [blink],0
     jne .next
@@ -1038,9 +1041,11 @@ contacts:
     add word [hero+Y],16
     mov word [blink],FPS*2+1
     jmp .next
+
 .fatal:
     mov word [fatal],1
     jmp .end
+
 .kick:
     mov byte [si+KIND],SLIDE
     mov byte [si+AGE],8
@@ -1051,11 +1056,14 @@ contacts:
     jg .kickLeft
     cmp word [mirror],0
     je .kickPoints
+
 .kickLeft:
     neg word [si+VX]
+
 .kickPoints:
     call1 addScore,K(400)
     jmp .next
+
 .grow:
     mov byte [si+KIND],0
     call1 addScore,K(1000)
@@ -1064,14 +1072,15 @@ contacts:
     mov word [hp],2
     mov byte [hero+HT],32
     sub word [hero+Y],16
+
 .next:
     add si,SIZEOF
     cmp si,actorsEnd
     jb .loop
+
 .end:
     finish 0
 
-; blocks -- handle head hits and collect overlapping map coins. No clobbers.
 blocks:
     begin
     mov si,[headHit]
@@ -1084,12 +1093,12 @@ blocks:
     mov byte [si],0
     call1 addScore,K(50)
     jmp .coins
+
 .question:
     cmp byte [si],3
     jne .power
     mov byte [si],5
 
-    ; Recover the block's world position for the rising coin.
     mov ax,si
     sub ax,map
     mov bx,ax
