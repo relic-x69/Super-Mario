@@ -1,17 +1,8 @@
 [org 0x100]
-; MARIO.ASM
-; Build: nasm proj1.asm -f bin -o proj1.com -l proj1.lst
-; Run:   proj1
-; Controls: arrows move, Left Shift runs, Space jumps, P pauses, Esc returns.
-; This listing groups repeated stack instructions and bitmap rows.
-; Conditional jumps are expanded to long form by the macros below, so
-; the 8086 short-jump range limit (+/-127 bytes) is no longer a problem.
 
 cpu 8086
 bits 16
 
-; ---- Long conditional jumps for 8086 ----
-; Each macro jumps over a near JMP using the inverted short condition.
 %macro LJ 2
     db %1, 3
     jmp near %2
@@ -20,86 +11,109 @@ bits 16
 %macro jo   1
     LJ 71h,%1
 %endmacro
+
 %macro jno  1
     LJ 70h,%1
 %endmacro
+
 %macro jb   1
     LJ 73h,%1
 %endmacro
+
 %macro jc   1
     LJ 73h,%1
 %endmacro
+
 %macro jnae 1
     LJ 73h,%1
 %endmacro
+
 %macro jae  1
     LJ 72h,%1
 %endmacro
+
 %macro jnc  1
     LJ 72h,%1
 %endmacro
+
 %macro jnb  1
     LJ 72h,%1
 %endmacro
+
 %macro je   1
     LJ 75h,%1
 %endmacro
+
 %macro jz   1
     LJ 75h,%1
 %endmacro
+
 %macro jne  1
     LJ 74h,%1
 %endmacro
+
 %macro jnz  1
     LJ 74h,%1
 %endmacro
+
 %macro jbe  1
     LJ 77h,%1
 %endmacro
+
 %macro jna  1
     LJ 77h,%1
 %endmacro
+
 %macro ja   1
     LJ 76h,%1
 %endmacro
+
 %macro jnbe 1
     LJ 76h,%1
 %endmacro
+
 %macro js   1
     LJ 79h,%1
 %endmacro
+
 %macro jns  1
     LJ 78h,%1
 %endmacro
+
 %macro jl   1
     LJ 7Dh,%1
 %endmacro
+
 %macro jnge 1
     LJ 7Dh,%1
 %endmacro
+
 %macro jge  1
     LJ 7Ch,%1
 %endmacro
+
 %macro jnl  1
     LJ 7Ch,%1
 %endmacro
+
 %macro jle  1
     LJ 7Fh,%1
 %endmacro
+
 %macro jng  1
     LJ 7Fh,%1
 %endmacro
+
 %macro jg   1
     LJ 7Eh,%1
 %endmacro
+
 %macro jnle 1
     LJ 7Eh,%1
 %endmacro
-; ---- end of long jump block ----
 
 jmp boot
 
-; The 8086 can push a word from memory. K(x) names a stored argument.
 %define K(x) word [arg_ %+ x]
 
 %macro begin 0
@@ -124,7 +138,6 @@ jmp boot
     ret %1
 %endmacro
 
-; Push arguments right to left so the first argument is at [bp+4].
 %macro call1 2
     push %2
     call %1
@@ -176,7 +189,6 @@ ENTERKEY equ 1ch
 ESCAPE   equ 01h
 PAUSEKEY equ 19h
 
-; Each position contains a fraction byte and a whole-pixel word.
 FX     equ 0
 X      equ 1
 FY     equ 3
@@ -206,7 +218,6 @@ CLEAR  equ 6
 OVER   equ 7
 QUIT   equ 8
 
-; boot -- DOS entry and main loop. No arguments or return. Owns all registers.
 boot:
     cli
     mov ax,cs
@@ -217,7 +228,6 @@ boot:
     mov es,ax
     cld
 
-    ; Release unused DOS memory, then reserve 64000 bytes for the frame.
     mov bx,(stackTop-$$+100h+15)/16
     mov ah,4ah
     int 21h
@@ -228,7 +238,6 @@ boot:
     jc .failed
     mov [buffer],ax
 
-    ; Save the keyboard and timer vectors before replacing them.
     mov ax,3509h
     int 21h
     mov [oldKey],bx
@@ -247,7 +256,6 @@ boot:
     mov ax,2508h
     int 21h
 
-    ; Program PIT channel zero for approximately 30 ticks per second.
     cli
     mov al,36h
     out 43h,al
@@ -269,7 +277,6 @@ boot:
 .frame:
     dec word [pending]
 
-    ; Snapshot both key tables while IRQ1 cannot change them.
     push es
     push ds
     pop es
@@ -290,7 +297,6 @@ boot:
     cmp word [state],QUIT
     je .exit
 
-    ; If rendering ran long, catch up on physics before drawing again.
     cmp word [pending],0
     jne .wait
     call render
@@ -304,7 +310,6 @@ boot:
     out 40h,al
     out 40h,al
 
-    ; DOS takes each replacement vector in DS:DX.
     push ds
     lds dx,[oldTick]
     mov ax,2508h
@@ -326,13 +331,11 @@ boot:
     int 21h
 
 .failed:
-    ; Allocation failures occur before the interrupt handlers are installed.
     mov ax,3
     int 10h
     mov ax,4c01h
     int 21h
 
-; keyIRQ -- IRQ1 scan code -> held and pressed tables. Preserves registers.
 keyIRQ:
     push ax
     push bx
@@ -345,7 +348,6 @@ keyIRQ:
     test al,80h
     jnz .up
 
-    ; Repeated make codes do not create a second jump or menu press.
     cmp byte [cs:held+bx],0
     jne .ack
     mov byte [cs:held+bx],1
@@ -372,7 +374,6 @@ keyIRQ:
     pop ax
     iret
 
-; tickIRQ -- IRQ0 -> pending game tick. Preserves registers and BIOS time.
 tickIRQ:
     pushf
     inc word [cs:pending]
@@ -384,12 +385,11 @@ tickIRQ:
     pop ax
     popf
     iret
+
 .bios:
-    ; The BIOS handler acknowledges the interrupts forwarded to it.
     popf
     jmp far [cs:oldTick]
 
-; resetLevel -- restore the map, actors, clock and hero. No args/clobbers.
 resetLevel:
     begin
     push es
@@ -414,13 +414,13 @@ resetLevel:
     mov word [state],PLAY
     finish 0
 
-; titleStep -- process title choices and start a new game. No args/clobbers.
 titleStep:
     begin
     mov al,[edge+48h]
     or al,[edge+50h]
     jz .select
     xor word [menu],1
+
 .select:
     cmp byte [edge+ESCAPE],0
     jne .quit
@@ -434,42 +434,43 @@ titleStep:
     mov word [lives],3
     call resetLevel
     jmp .end
+
 .quit:
     mov word [state],QUIT
+
 .end:
     finish 0
 
-; toTitle -- return to the title with START selected. No args/clobbers.
 toTitle:
     begin
     mov word [state],TITLE
     mov word [menu],0
     finish 0
 
-; pauseStep -- resume or leave the paused game. No args/clobbers.
 pauseStep:
     begin
     cmp byte [edge+ESCAPE],0
     je .resume
     call toTitle
     jmp .end
+
 .resume:
     cmp byte [edge+PAUSEKEY],0
     je .end
     mov word [state],PLAY
+
 .end:
     finish 0
 
-; endStep -- Enter leaves the result screen. No args/clobbers.
 endStep:
     begin
     cmp byte [edge+ENTERKEY],0
     je .end
     call toTitle
+
 .end:
     finish 0
 
-; getTile(x,y) -- returns tile address in AX, or zero outside the world.
 getTile:
     begin
     mov bx,[bp+4]
@@ -486,23 +487,25 @@ getTile:
     add ax,bx
     add ax,map
     jmp .end
+
 .outside:
     xor ax,ax
+
 .end:
     mov [bp-2],ax
     finish 4
 
-; scan(x,y,w,h,code) -- AX = first matching tile address, or zero.
-; Code zero requests any solid tile, numbered 1 through 10.
 scan:
     begin
     mov dx,[bp+6]
     mov di,dx
     add di,[bp+10]
+
 .row:
     mov bx,[bp+4]
     mov si,bx
     add si,[bp+8]
+
 .col:
     call2 getTile,bx,dx
     or ax,ax
@@ -518,11 +521,12 @@ scan:
     cmp cl,10
     jbe .end
     jmp .next
+
 .exact:
     cmp cl,[bp+12]
     je .end
+
 .next:
-    ; Visit each crossed tile boundary once.
     and bx,-16
     add bx,16
     cmp bx,si
@@ -532,11 +536,11 @@ scan:
     cmp dx,di
     jl .row
     xor ax,ax
+
 .end:
     mov [bp-2],ax
     finish 10
 
-; addScore(points) -- add to the two-word score and cap at 999999. No clobbers.
 addScore:
     begin
     mov ax,[bp+4]
@@ -547,22 +551,23 @@ addScore:
     ja .limit
     cmp word [score],423fh
     jbe .end
+
 .limit:
     mov word [score+2],15
-    mov word [score],423fh
+    mov word [score],
+    
 .end:
     finish 2
 
-; extraLife -- grant a life up to the maximum of 99. No args/clobbers.
 extraLife:
     begin
     cmp word [lives],99
     jae .end
     inc word [lives]
+
 .end:
     finish 0
 
-; coin -- award one coin, its points and the hundredth-coin life. No clobbers.
 coin:
     begin
     call1 addScore,K(200)
@@ -571,11 +576,10 @@ coin:
     jb .end
     mov word [coins],0
     call extraLife
+
 .end:
     finish 0
 
-; advance(position,velocity) -- add signed 8.8 velocity to 16.8 position.
-; Updates the three position bytes and preserves general registers.
 advance:
     begin
     mov si,[bp+4]
@@ -585,7 +589,6 @@ advance:
     adc [si+2],dl
     finish 4
 
-; moveBody(record) -- resolve horizontal then vertical tile contact. No clobbers.
 moveBody:
     begin
     mov si,[bp+4]
@@ -596,6 +599,7 @@ moveBody:
     mov di,12
     mov cx,2
     mov word [ground],0
+
 .horizontal:
     call2 advance,si,word [si+VX]
     mov bx,[si+X]
@@ -605,6 +609,7 @@ moveBody:
     jl .wall
     add bx,di
     dec bx
+
 .wall:
     xor ax,ax
     mov al,[si+HT]
@@ -612,14 +617,15 @@ moveBody:
     or ax,ax
     jz .vertical
 
-    ; Flush the leading hitbox edge against the solid tile.
     and bx,-16
     cmp word [si+VX],0
     jl .left
     sub bx,di
     jmp .snapX
+
 .left:
     add bx,16
+
 .snapX:
     sub bx,cx
     mov [si+X],bx
@@ -628,14 +634,17 @@ moveBody:
     jne .turn
     mov word [si+VX],0
     jmp .vertical
+
 .turn:
     neg word [si+VX]
+
 .vertical:
     mov ax,[si+VY]
     add ax,64
     cmp ax,1024
     jle .fall
     mov ax,1024
+
 .fall:
     mov [si+VY],ax
     lea bx,[si+FY]
@@ -646,6 +655,7 @@ moveBody:
     test ax,8000h
     jnz .probe
     add dx,bx
+
 .probe:
     mov ax,[si+X]
     add ax,cx
@@ -655,7 +665,6 @@ moveBody:
     cmp word [si+VY],0
     jl .ceiling
 
-    ; Exact contact at the feet counts as standing.
     and dx,-16
     sub dx,bx
     cmp si,hero
@@ -663,6 +672,7 @@ moveBody:
     mov word [ground],1
     mov word [chain],0
     jmp .snapY
+
 .ceiling:
     cmp si,hero
     jne .below
@@ -670,17 +680,19 @@ moveBody:
     add ax,8
     call2 getTile,ax,dx
     mov [headHit],ax
+
 .below:
     and dx,-16
     add dx,16
+
 .snapY:
     mov [si+Y],dx
     mov byte [si+FY],0
     mov word [si+VY],0
+
 .end:
     finish 2
 
-; player -- apply acceleration, buffered jumping and world limits. No clobbers.
 player:
     begin
     mov ax,[hero+Y]
@@ -690,12 +702,12 @@ player:
     mov [prevFeet],ax
     mov word [headHit],0
 
-    ; Walk at up to 2 pixels/tick, or run at up to 3.
     mov ax,[hero+VX]
     mov bx,512
     cmp byte [keys+SHIFTKEY],0
     je .dir
     mov bx,768
+
 .dir:
     mov cl,[keys+RIGHT]
     mov ch,[keys+LEFT]
@@ -706,9 +718,11 @@ player:
     cmp byte [lastKey],RIGHT
     je .right
     jmp .left
+
 .single:
     or cl,cl
     jnz .right
+
 .left:
     mov word [mirror],1
     sub ax,48
@@ -716,32 +730,38 @@ player:
     cmp ax,bx
     jge .speed
     jmp .limit
+
 .right:
     mov word [mirror],0
     add ax,48
     cmp ax,bx
     jle .speed
+
 .limit:
     mov ax,bx
     jmp .speed
+
 .friction:
     or ax,ax
     js .negative
     sub ax,32
     jns .speed
     jmp .stop
+
 .negative:
     add ax,32
     jle .speed
+
 .stop:
     xor ax,ax
+
 .speed:
     mov [hero+VX],ax
 
-    ; Keep a new Space press for four ticks so a near-landing press works.
     cmp byte [edge+SPACE],0
     je .tryJump
     mov byte [jumpLeft],4
+
 .tryJump:
     cmp byte [jumpLeft],0
     je .cut
@@ -753,12 +773,12 @@ player:
     jmp .move
 
 .cut:
-    ; A quick tap gets one full takeoff step before the release cuts the jump.
     cmp byte [keys+SPACE],0
     jne .move
     cmp word [hero+VY],-800
     jge .move
     mov word [hero+VY],-800
+
 .move:
     call1 moveBody,K(hero)
     mov ax,[camera]
@@ -767,14 +787,15 @@ player:
     mov ax,WORLD-16
     cmp [hero+X],ax
     jle .end
+
 .clamp:
     mov [hero+X],ax
     mov byte [hero+FX],0
     mov word [hero+VX],0
+
 .end:
     finish 0
 
-; overlap(first,second) -- AX = 1 for overlapping hitboxes, otherwise 0.
 overlap:
     begin
     mov si,[bp+4]
@@ -785,6 +806,7 @@ overlap:
     jne .x
     add bx,2
     mov cx,12
+
 .x:
     mov dx,[di+X]
     add dx,16
@@ -805,16 +827,18 @@ overlap:
     jle .miss
     mov ax,1
     jmp .end
+
 .miss:
     xor ax,ax
+
 .end:
     mov [bp-2],ax
     finish 4
 
-; actors -- move, turn, activate and expire enemies and items. No clobbers.
 actors:
     begin
     mov si,enemies
+
 .loop:
     cmp byte [si+KIND],0
     je .next
@@ -825,6 +849,7 @@ actors:
     cmp bx,336
     jg .checkActive
     mov byte [si+LIVE],1
+
 .checkActive:
     cmp byte [si+LIVE],0
     je .next
@@ -836,6 +861,7 @@ actors:
     cmp byte [si+AGE],0
     je .remove
     jmp .next
+    
 .walk:
     cmp byte [si+KIND],KOOP
     jne .move
