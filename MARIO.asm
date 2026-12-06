@@ -1,9 +1,4 @@
 [org 0x100]
-; MARIO.ASM
-; Build: nasm proj1.asm -f bin -o proj1.com -l proj1.lst
-; Run:   proj1
-; Controls: arrows move, Left Shift runs, Space jumps, P pauses, Esc returns.
-; This listing groups repeated stack instructions and bitmap rows.
 
 cpu 8086
 bits 16
